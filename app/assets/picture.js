@@ -58,7 +58,7 @@ const OverviewPicture=(()=>{
     c.beginPath();c.moveTo(34,37);c.lineTo(48,29);c.lineTo(62,37);c.lineTo(48,45);c.closePath();
     for(let i=0;i<2;i++){let y=44+7*i;c.moveTo(34,y);c.lineTo(48,y+8);c.lineTo(62,y)}
     c.stroke();
-    text('资产总览',76,44,22,'#F3F6F9','left',600);
+    text('立核资产',76,44,22,'#F3F6F9','left',600);
     text(date.replace(/-/g,'.'),505,45,17,'#CDD8E5','right',400);
     line(34,80,506,80,.8,'rgba(238,217,172,0.29)');
     text(missing?'已折算总资产（元）':'总资产（元）',270,114,17,'#C5D4E3','center');

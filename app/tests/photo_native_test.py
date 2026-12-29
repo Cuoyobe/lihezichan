@@ -60,7 +60,7 @@ public class ContentResolver {
  public boolean published,deleted,fail;
  public Uri insert(Uri u,ContentValues values){
     assert values.get("pending").equals(1);
-    assert values.get("path").equals("Pictures/资产总览");
+    assert values.get("path").equals("Pictures/立核资产");
     assert values.get("mime").equals("image/png");
     assert values.get("display").toString().endsWith(".png");
     return new Uri();

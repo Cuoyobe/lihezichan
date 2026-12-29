@@ -112,7 +112,8 @@ function estimate(x){
  if(!x.start||!x.due||x.rate==null||!x.basis)return null;
  let days=gap(x.due,x.start),p=x.kind==='term'?x.value:x.cost;
  if(p==null)return null;
- const interest=mul(p,decimal(x.rate,5)*days,Number(x.basis)*10000000);
+ const unit=['JPY','KRW'].includes(x.cur)?100:1;
+ const interest=safe(mul(p,decimal(x.rate,5)*days,Number(x.basis)*10000000*unit)*unit);
  return {days,interest,total:safe(p+interest)};
 }
 function update(s,x){let i=s.items.findIndex(r=>r.id===x.id);if(i<0)s.items.push(x);else s.items[i]=x}
@@ -146,33 +147,61 @@ function register(s,name,type,val,cur,date,source=''){
  check(base!=null,'请先录入收益日或更早的 '+cur+' 汇率');
  s.income.push({id:id(),name,type,value:val,cur,date,base,source});
 }
+function recipients(s,x){
+ const rank=t=>t.kind==='cash'?2:t.bank===x.bank?0:1;
+ return live(s).filter(t=>t.id!==x.id&&t.cur===x.cur&&['bank','cash'].includes(t.kind)).sort((a,b)=>rank(a)-rank(b));
+}
+function defaultAmount(x,today=day()){
+ const e=x.kind==='term'&&x.due<=today?estimate(x):null;
+ return amount(e?e.total:x.value,x.cur);
+}
+// The preview and the saved entry must agree, including partial renewals and losses.
+function settlementAmounts(x,f){
+ const cur=x.cur,mode=f.mode;
+ check(['cash','both','principal','manual'].includes(mode),'请选择处理方式');
+ if(x.kind==='debt')check(mode==='manual','负债只能手动结清');
+ const real=money(f.real,cur,false,'实际金额'), principal=x.kind==='wealth'&&x.cost!=null?x.cost:x.value;
+ const gain=real-principal;
+ if(mode==='principal')check(gain>=0,'实际金额低于本金，不能只续存本金');
+ const transfer=mode==='cash'?real:mode==='principal'?gain:0;
+ const reinvest=mode==='both'?real:mode==='principal'?principal:0;
+ const included=transfer>0&&!f.create&&!!f.included;
+ const income=f.gains&&['term','wealth'].includes(x.kind)?gain:0;
+ return {principal,real,gain,transfer,reinvest,included,income,credit:included?0:transfer};
+}
 function settle(s,key,f,today=day()){
  const x=live(s).find(t=>t.id===key);check(x,'该笔已处理，请勿重复入账');
  const cur=x.cur,mode=f.mode;
- check(['cash','both','principal','manual'].includes(mode),'请选择处理方式');
- const real=money(f.real,cur,false,'实际金额'), principal=x.kind==='wealth'&&x.cost!=null?x.cost:x.value;
- let gain=real-principal;
+ const {real,transfer,reinvest,included,income,credit}=settlementAmounts(x,f);
  const renew=mode==='both'||mode==='principal';
  if(renew)check(['term','wealth'].includes(x.kind),'此记录不支持续存');
  let next;
  if(renew){
-   let val=mode==='both'?real:principal;
+   let val=reinvest;
    next=rec(s,{...formFor(x),value:amount(val,cur),cost:amount(val,cur),rate:f.rate,start:f.start,due:f.due,asof:today},null,today);
    check(next.due&&next.due>today&&next.start&&next.due>next.start,'请填写有效的新期限');
    check(next.rate!=null,'请填写新利率');
  }
- let transfer=mode==='cash'?real:mode==='principal'?gain:0;
- if(mode==='principal')check(gain>=0,'实际金额低于本金，不能只续存本金');
  let target;
  if(transfer){
-    target=live(s).find(r=>r.id===f.target&&r.id!==x.id&&r.cur===cur&&['bank','cash'].includes(r.kind));
-    check(target,'请选择同币种的活期或现金账户');
-    if(!f.included)safe(target.value+transfer);
+    if(f.create){
+       check(['bank','cash'].includes(f.newKind),'请选择活期或现金账户');
+       check(String(f.newName||'').trim(),'请填写新账户名称');
+       target=rec(s,{cat:f.newKind,bank:f.newBank,name:f.newName,cur,value:'0'},null,today);
+       check(!recipients(s,x).some(t=>t.name===target.name&&t.bank===target.bank&&t.kind===target.kind),'已有同名账户，请直接选择或换个名称');
+    }else{
+       target=recipients(s,x).find(r=>r.id===f.target);
+       check(target,'请选择或新建同币种的活期或现金账户');
+    }
+    safe(target.value+credit);
  }
- if(f.gains&&gain!==0&&['term','wealth'].includes(x.kind))register(s,x.name,gain<0||x.kind==='wealth'?'已实现盈亏':'实际利息',gain,cur,today,key);
- if(target&&!f.included){target.value+=transfer;target.updated=today}
+ if(income){
+    if(!rate(s,cur,today)&&f.fx)setRate(s,cur,f.fx,today,today);
+    register(s,x.name,income<0||x.kind==='wealth'?'已实现盈亏':'实际利息',income,cur,today,key);
+ }
+ if(target&&credit){target.value+=credit;target.updated=today;if(f.create)s.items.push(target)}
  if(next)s.items.push(next);
- Object.assign(x,{status:'closed',closed:today,real,mode,target:target?target.name:'',included:!!f.included,extra:String(f.extra||''),next:next?next.id:''});
+ Object.assign(x,{status:'closed',closed:today,real,mode,target:target?target.name:'',targetId:target?target.id:'',included,credit,income,extra:String(f.extra||''),next:next?next.id:''});
 }
 function urgent(x,today=day()){return x.status==='live'&&x.due?gap(x.due,today):Infinity}
 // Shared by local open, a restored backup and the rollback copy. Keep IDs, balances and custom labels.
@@ -237,6 +266,6 @@ function preview(s,grid){
  });
  return {ok,errors};
 }
-return {kinds,names,currencies,colors,debtNames,valuation,pad,day,add,gap,validDay,id,check,safe,decimal,money,cents,amount,mul,sum,live,cat,group,cname,category,initial,rate,converted,totals,rec,formFor,estimate,update,log,setRate,register,settle,urgent,checkState,migrate,annual,headers,rows,preview};
+return {kinds,names,currencies,colors,debtNames,valuation,pad,day,add,gap,validDay,id,check,safe,decimal,money,cents,amount,mul,sum,live,cat,group,cname,category,initial,rate,converted,totals,rec,formFor,estimate,update,log,setRate,register,recipients,defaultAmount,settlementAmounts,settle,urgent,checkState,migrate,annual,headers,rows,preview};
 })();
 if(typeof module!=='undefined')module.exports=Ledger;

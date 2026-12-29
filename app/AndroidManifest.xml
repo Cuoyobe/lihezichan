@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.jingzhi.ledger" android:versionCode="20002" android:versionName="2.0.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.jingzhi.ledger" android:versionCode="20100" android:versionName="2.1.0">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
- <application android:label="资产总览" android:icon="@drawable/mark" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/exclude" android:theme="@style/Ledger" android:usesCleartextTraffic="false" android:supportsRtl="false" android:hardwareAccelerated="true">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <application android:label="立核资产" android:icon="@drawable/mark" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/exclude" android:theme="@style/Ledger" android:usesCleartextTraffic="false" android:supportsRtl="false" android:hardwareAccelerated="true">
   <activity android:name=".Main" android:exported="true" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask" android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
   <provider android:name=".PictureProvider" android:authorities="cn.jingzhi.ledger.pictures" android:exported="false" android:grantUriPermissions="true"/>
+  <provider android:name=".UpdateProvider" android:authorities="cn.jingzhi.ledger.updates" android:exported="false" android:grantUriPermissions="true"/>
   <receiver android:name=".Schedule" android:exported="false">
    <intent-filter>
     <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -17,7 +20,7 @@
     <action android:name="android.intent.action.DATE_CHANGED"/>
    </intent-filter>
   </receiver>
-  <receiver android:name=".Summary" android:exported="false" android:label="资产摘要">
+  <receiver android:name=".Summary" android:exported="false" android:label="立核资产摘要">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/summary"/>
   </receiver>

@@ -1,4 +1,5 @@
 'use strict';
+const APP_VERSION='@@VERSION@@';
 const L=Ledger, $=id=>document.getElementById(id), main=$('main'), modal=$('modal'), bar=$('bar');
 const android=typeof Device!=='undefined', dev=android?Device:null;
 const today=()=>L.day(), year=()=>today().slice(0,4), esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,7 +16,7 @@ const badge=(text,cl='')=>`<span class="badge ${cl}">${esc(text)}</span>`;
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
 const note=t=>`<p class="hint">${esc(t)}</p>`;
 const find=id=>db.items.find(x=>x.id===id);
-const titles={home:'资产总览',list:'资产明细',cal:'到期日历',me:'我的',report:'收益与年报',rates:'外币汇率',cats:'分类管理',trash:'回收站',backup:'备份与恢复',excel:'Excel 导入导出',alerts:'提醒设置',history:'变更记录',past:'已处理记录'};
+const titles={home:'立核资产',list:'资产明细',cal:'到期日历',me:'我的',report:'收益与年报',rates:'外币汇率',cats:'分类管理',trash:'回收站',backup:'备份与恢复',excel:'Excel 导入导出',alerts:'提醒设置',history:'变更记录',past:'已处理记录'};
 const opts=(items,value)=>items.map(t=>{let [v,label]=Array.isArray(t)?t:[t,t];return `<option value="${esc(v)}" ${String(value)===String(v)?'selected':''}>${esc(label)}</option>`}).join('');
 const pick=(key,title,items,value)=>`<label><span>${esc(title)}</span><select name="${key}">${opts(items,value)}</select></label>`;
 const fld=(k,title,value='',type='text',ph='',more='')=>`<label><span>${esc(title)}</span><input name="${k}" type="${type==='money'?'text':type}" ${type==='money'?'inputmode="decimal"':''} placeholder="${esc(ph)}" value="${esc(value)}" ${more} autocomplete="off"></label>`;
@@ -84,7 +85,7 @@ function exportPicture(op){
     pictureBusy(true);
  }else{
     let link=document.createElement('a');
-    link.download='资产总览_演示_'+today()+'.png';link.href=url;
+    link.download='立核资产_演示_'+today()+'.png';link.href=url;
     document.body.appendChild(link);link.click();link.remove();
  }
 }
@@ -100,10 +101,16 @@ function commit(fn,title='',rollback=false){
 }
 function safeRun(fn){try{fn()}catch(e){toast(e.message||'操作未能完成')}}
 function modalBox(tag,title,inside,form=true){
+ $('toast').classList.remove('show');
  dlg=tag;document.body.classList.add('lock');
  modal.innerHTML=`<div class="shade" ${act('close')}></div><div class="sheet${tag==='picture'?' photo-sheet':''}" role="dialog" aria-modal="true"><div class="handle"></div><header><h2>${esc(title)}</h2>${icb('close','close','关闭')}</header>${form?`<form id="entry" novalidate>${inside}</form>`:inside}</div>`;
 }
-function close(){if(dlg==='picture'&&$('photoCanvas'))$('photoCanvas').width=1;dlg='';modal.innerHTML='';document.body.classList.remove('lock');if(!waiting){preview=restore=null}}
+function close(){
+ if(dlg==='update'){dev.update('cancel',updateId);updateStage=''}
+ if(dlg==='settle')settleDraft={};
+ if(dlg==='picture'&&$('photoCanvas'))$('photoCanvas').width=1;
+ dlg='';modal.innerHTML='';document.body.classList.remove('lock');if(!waiting){preview=restore=null}
+}
 function go(next,root=false){
  const changed=screen!==next;
  if(root){stack=[];filters={};chosen='';calMode='due';month=today().slice(0,7)}
@@ -201,7 +208,7 @@ function home(){
    return {v:amount,n:set.length,html:btn('group',`<i class="catIcon" style="color:${c.color}">${icon(categoryIcon(c.kind),22)}</i><div class="grow"><b>${esc(c.name)}</b>${urgent.length?' '+badge('! '+urgent.length,alert?'red':'amber'):''}<small>${set.length} 笔${tot.missing.length?' · 缺汇率':''}</small></div><div class="end"><strong>${money(amount)}</strong><small>${c.kind==='debt'?'单独统计':pct(amount,t.a)}</small></div>${icon('right',15)}`,c.id,'line')};
  });
  let show=filters.showempty||!info?list:list.filter(c=>c.n);
- return `<div class="hero">${decor()}<header><h1><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ECD199" stroke-width="1.8"><path d="M2 7l10-6 10 6-10 6z M2 12l10 6 10-6M2 17l10 6 10-6"/></svg>资产总览</h1>${plus()}</header>
+ return `<div class="hero">${decor()}<header><h1><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ECD199" stroke-width="1.8"><path d="M2 7l10-6 10 6-10 6z M2 12l10 6 10-6M2 17l10 6 10-6"/></svg>立核资产</h1>${plus()}</header>
  <div class="balance"><div>总资产 <span>CNY</span>${eye()}${btn('picture',icon('image',17)+'生成图片','','photo-entry')}</div><strong class="${num(t.a).length>14?'long':''}"><em>¥</em>${p.hide?'••••••':num(t.a)}</strong></div>
  <div class="metrics">${p.debt?stat('净资产',money(t.net))+stat('总负债',money(t.l)):stat('持有资产',all.filter(x=>x.kind!=='debt').length+' 笔')}${stat('较上月',prev?money(t.a-prev.a,'CNY',true):'暂无对比')}</div></div>
  <div class="body overlap">
@@ -286,6 +293,8 @@ function detail(key){
  if(e)body+=kv('存期 / 计息基数',e.days+' 天 / '+x.basis+' 天')+kv('预计利息',money(e.interest,x.cur))+kv('预计到期本息',money(e.total,x.cur));
  if(x.cost!=null)body+=kv('浮动盈亏',money(x.value-x.cost,x.cur,true));
  body+=kv('最后更新',x.updated)+kv('备注',x.notes)+kv('处理日期',x.closed)+kv('实际金额',x.real!=null?money(x.real,x.cur):'')+kv('资金去向',x.target)+kv('处理备注',x.extra);
+ if(x.credit!=null&&x.target)body+=kv('本次增加余额',money(x.credit,x.cur,true));
+ if(x.income!=null&&['term','wealth'].includes(kind))body+=kv('本次计入收益',money(x.income,x.cur,true));
  if(active){
    if(kind==='insurance'&&x.event==='缴费')body+=btn('edit','更新缴费日期',key,'minor');
    else if(x.due||['term','wealth','debt','loan','stock','flex'].includes(kind))body+=btn('settle',kind==='debt'?'确认结清负债':x.due?'处理到期 / 结清':'处理资金',key,'primary');
@@ -293,24 +302,74 @@ function detail(key){
  }else if(trash)body+=btn('recover','恢复到原分类',key,'primary');
  modalBox('detail',x.name,body,false);
 }
-function settlement(key,prior=null){
- settleKey=key;let x=find(key),kind=x.kind,term=['term','wealth'].includes(kind),debt=kind==='debt';
- let choices=debt?[]:[['cash','转入活期或现金']];
- if(term)choices.push(['both','本息续存'],['principal','本金续存，利息转出']);
- choices.push(['manual',debt?'标记为已结清':'手动处理并归档']);
- const f=prior||{mode:choices[0][0],rate:x.rate||'',start:today(),real:L.amount(x.value,x.cur),gains:true};
- let body=note('仅更新本地账本。请核对实际发生的金额。')+pick('mode','处理方式',choices,f.mode)+fld('real',debt?'实际还款金额（不自动扣账户）':'实际到账金额 · '+x.cur,f.real,'money');
- if(['cash','principal'].includes(f.mode)){
-   let targets=L.live(db).filter(t=>t.cur===x.cur&&t.id!==key&&['cash','bank'].includes(t.kind));
-   body+=pick('target','转入账户',[['','选择同币种账户'],...targets.map(t=>[t.id,(t.bank?t.bank+' · ':'')+t.name])],f.target);
-   if(!targets.length)body+=note('请先创建同币种的现金或活期账户，或选择手动处理。');
-   body+=ck('included','对方余额已包含本笔，避免再次增加',f.included);
+let settleDraft={};
+function settlementFields(f=formData()){
+ return {...f,create:f.create==='1',included:f.credit===false};
+}
+function settlement(key,changes=null){
+ settleKey=key;
+ const x=find(key),deposit=x.kind==='term',term=deposit||x.kind==='wealth',debt=x.kind==='debt';
+ const targets=L.recipients(db,x);
+ if(!changes){
+   settleDraft={mode:debt?'manual':'cash',real:L.defaultAmount(x),rate:x.rate||'',start:today(),gains:true,
+     target:targets.length?targets[0].id:'',create:!targets.length,newKind:'bank',newBank:x.bank||'',credit:true};
+ }else Object.assign(settleDraft,changes);
+ const f=settleDraft,transfers=['cash','principal'].includes(f.mode),roll=['both','principal'].includes(f.mode);
+ const choices=[['cash',deposit?'本息一起转入':'全部转入活期或现金']];
+ if(term)choices.push(['both','本息一起续存'],['principal','本金续存，利息转入账户']);
+ choices.push(['manual','只归档，不转账']);
+ let body=debt?'':pick('mode','处理方式',choices,f.mode);
+ const est=deposit?L.estimate(x):null;
+ if(est)body+=`<div class="basis"><span>本金 <b>${money(x.value,x.cur)}</b></span><span>预计利息 <b>${money(est.interest,x.cur)}</b></span></div>`;
+ body+=fld('real',debt?'实际还款金额':(term?'实际本息合计':'实际到账金额')+' · '+x.cur,f.real,'money');
+ if(deposit)body+=note(x.due>today()?'尚未到期，提前支取请按银行实际到账金额填写。':'已按年利率 '+x.rate+'% 预填本息，请核对银行实际到账金额。');
+ if(transfers){
+   const label='转入账户（同币种 · '+x.cur+'）';
+   let account='';
+   if(f.create){
+     account+=`<input name="create" type="hidden" value="1"><div class="spread"><b>${label}</b>${targets.length?btn('existingTarget','选择已有账户','','link'):''}</div>`;
+     account+=note(targets.length?'新账户余额从 0 开始，确认时一起保存。':'暂无同币种账户。请在下方新建，确认时一起保存。');
+     account+=pick('newKind','新建账户类型',[['bank','活期与钱包'],['cash','现金']],f.newKind);
+     const name=fld('newName','账户名称',f.newName,'text',f.newKind==='bank'?'如 工资卡':'如 备用金','maxlength="70"');
+     account+=f.newKind==='bank'?pair(fld('newBank','银行或平台',f.newBank,'text','请填写','maxlength="60"'),name):name;
+   }else{
+     const list=targets.map(t=>[t.id,(t.bank?t.bank+' · ':'')+t.name+'  '+money(t.value,t.cur)]);
+     account+=`<div class="spread"><label for="payee">${label}</label>${btn('createTarget',icon('add',16)+'新建账户','','link')}</div><select name="target" id="payee">${opts(list,f.target)}</select>`;
+     account+=ck('credit',f.mode==='principal'?'把利息加到余额':'把到账金额加到余额',f.credit)+note('如果你已在本账本里加过这笔钱，请取消勾选。');
+   }
+   body+='<div id="accountFields" class="payee">'+account+'</div>';
  }
- if(['both','principal'].includes(f.mode))body+=fld('rate','新年化利率 %',f.rate,'money')+pair(fld('start','新起息日',f.start,'date'),fld('due','新到期日',f.due,'date'));
- if(term)body+=ck('gains','将到账与本金的差额确认为实际收益',f.gains);
- if(f.mode==='manual')body+=note('该记录将归档，不会自动增减其他账户余额。');
- body+=fld('extra','处理备注',f.extra)+submit('确认处理');
- modalBox('settle','处理「'+x.name+'」',body);
+ if(roll)body+=fld('rate','新年化利率 %',f.rate,'money')+pair(fld('start','新起息日',f.start,'date'),fld('due','新到期日',f.due,'date'));
+ if(term){
+   body+=ck('gains',deposit?'把利息记入收益':'把盈亏记入收益',f.gains)+note('只做统计，不加余额。已登记过就取消勾选。');
+   if(!L.rate(db,x.cur))body+='<div id="fxFields">'+fld('fx','收益折算汇率 · 1 '+x.cur+' 兑人民币',f.fx,'money','填写后同时保存今日汇率')+'</div>';
+ }
+ if(f.mode==='manual')body+=note(debt?'只结清负债，不扣减账户余额。':'这笔记录将归档，其他账户余额不变。');
+ body+='<div id="outcome" aria-live="polite"></div><details class="memo" '+(f.extra?'open':'')+'><summary>处理备注（选填）</summary>'+fld('extra','备注',f.extra)+'</details>';
+ const confirm=debt?'确认结清':f.mode==='manual'?'确认归档':roll?'确认续存':'确认入账并归档';
+ body+='<div class="submit settlement-submit"><button class="primary" type="submit">'+confirm+'</button><small>仅在本地记账，不会操作银行账户</small></div>';
+ modalBox('settle',x.name,body);
+ previewSettlement();
+}
+function previewSettlement(){
+ const x=find(settleKey),cur=x.cur,f=settlementFields(),panel=$('outcome');
+ try{
+   const a=L.settlementAmounts(x,f);
+   const fmt=(n,sign=false)=>money(n,cur,sign);
+   const fields=$('accountFields'),fx=$('fxFields');
+   if(fields)fields.hidden=!a.transfer;
+   if(fx)fx.hidden=!a.income;
+   let lines='';
+   if(a.transfer){
+     const account=f.create?{name:f.newName||'新账户',value:0}:find(f.target);
+     if(account)lines+=kv(account.name+(a.included?' · 余额不变':' · 入账后'),fmt(L.safe(account.value+a.credit)));
+     lines+=kv('本次增加余额',fmt(a.credit,true));
+   }
+   if(a.reinvest)lines+=kv('续存金额',fmt(a.reinvest));
+   if(['term','wealth'].includes(x.kind))lines+=kv('本次计入收益',fmt(a.income,true));
+   if(a.gain<0&&x.kind==='term')lines+=note('到账少于本金，请核对。勾选收益时差额记为亏损。');
+   panel.innerHTML=lines;
+ }catch(e){panel.innerHTML=note(e.message)}
 }
 function calendar(){
  const all=L.live(db).filter(x=>x.due).sort((x,y)=>x.due.localeCompare(y.due));
@@ -337,14 +396,44 @@ function calendar(){
 }
 
 
+let updateId=0,updateStage='';
+function startCheck(){
+ updateId++;
+ updateStage='checking';
+ modalBox('update','检查更新',kv('当前版本','v'+APP_VERSION)+note('正在从 GitHub 获取最新正式版…')+btn('close','取消','','minor'),false);
+ dev.update('check',updateId);
+}
+function showInstall(){
+ const allowed=dev.canInstall();
+ modalBox('update','安装包已验证',note('文件、版本、包名和签名均已核对。请在系统提示中确认覆盖安装，无需卸载原应用。')+
+   (allowed?'':note('请先允许「立核资产」安装应用，返回后再点「安装更新」。'))+
+   btn('installUpdate',allowed?'安装更新':'前往授权','','primary')+btn('close','稍后再说','','minor'),false);
+}
+function updateStatus(m){
+ if(dlg!=='update'||m.id!==updateId)return;
+ updateStage=m.state;
+ const versions=kv('当前版本','v'+APP_VERSION);
+ switch(m.state){
+ case 'current':return modalBox('update','已是最新版本',versions+kv('最新正式版','v'+m.detail)+btn('close','完成','','primary'),false);
+ case 'available':return modalBox('update','发现新版本 v'+m.version,versions+
+    kv('下载大小',Math.ceil(m.size/1024)+' KB')+'<p class="hint" style="white-space:pre-wrap">'+esc(m.notes)+'</p>'+
+    note('覆盖安装保留本机账本，建议先导出加密备份。')+
+    btn('downloadUpdate','下载更新','','primary')+btn('page','先去备份','backup','minor'),false);
+ case 'progress':$('updateProgress').textContent=m.detail==='100'?'正在校验安装包…':'正在下载 '+m.detail+'%';return;
+ case 'ready':return showInstall();
+ case 'installer':return close();
+ case 'error':return modalBox('update','更新未完成',note(m.detail)+note('原应用和账本保持不变。')+
+    btn('checkUpdate','重试','','primary')+btn('close','关闭','','minor'),false);
+ }
+}
 function mePage(){
  let p=db.prefs;
- return header('我的')+`<div class="body"><div class="brand">${icon('shield',31)}<div><h2>本地加密账本</h2><small>个人使用 · 资产总览 2.0.2</small></div></div>`+
+ return header('我的')+`<div class="body"><div class="brand">${icon('shield',31)}<div><h2>本地加密账本</h2><small>立核资产 · v${APP_VERSION}</small></div></div>`+
  section('账本管理',row('report','收益与年度报告','page','report')+row('swap','外币汇率','page','rates')+row('dots','分类管理','page','cats')+row('history','变更记录','page','history')+row('bin','回收站','page','trash',db.items.filter(x=>x.status==='trash').length+' 笔'))+
  section('数据与提醒',row('bell','提醒设置','page','alerts',android&&dev.allowed()?'可通知':'仅应用内')+row('shield','备份与恢复','page','backup')+row('grid','Excel 导入导出','page','excel'))+
  section('显示与隐私',`<div class="spread"><b>主题</b><div class="switch">${[['system','系统'],['light','浅色'],['dark','深色']].map(([k,n])=>btn('theme',n,k,p.theme===k?'chosen':'plain')).join('')}</div></div>`+
  ck('pref-hide','隐藏金额',p.hide)+ck('pref-debt','在首页显示负债与净资产',p.debt)+ck('pref-widget','在桌面小组件上显示资产金额',p.widget)+note('小组件默认隐藏金额。开启全局隐藏后，桌面也会遮挡金额。各手机账本独立保存，不自动同步。'))+
- (android?btn('diagnose','本机自检与测试通知','','minor'):'')+note('仅作个人记录。金额、估值和收益以你核实录入的内容为准。')+'</div>';
+ (android?section('应用更新',row('download','检查更新','checkUpdate','','v'+APP_VERSION)+note('仅手动检查和下载时连接 GitHub，不上传账本。'))+btn('diagnose','本机自检与测试通知','','minor'):'')+note('仅作个人记录。金额、估值和收益以你核实录入的内容为准。')+'</div>';
 }
 function report(){
  const r=L.annual(db,reportYear),now=year()===reportYear;
@@ -430,6 +519,8 @@ function restoreDialog(raw){
 }
 function receive(event,value){
  safeRun(()=>{
+   if(event==='update'){updateStatus(JSON.parse(value));return}
+   if(event==='resume'&&dlg==='update'&&updateStage==='ready'){showInstall();return}
    if(event==='photo'){pictureBusy(false);if(value)toast(value);return}
    if(event==='resume'||event==='theme')motionSettings();
    if(event==='resume'||event==='theme'){theme();if(blocked)return;const r=dev.route();if(r&&!dlg&&!waiting)go(r,true);else if(!dlg&&!waiting)render();return}
@@ -469,6 +560,13 @@ function promptNotifications(){
 function action(a,v){
  if(waiting)return;
  switch(a){
+ case 'checkUpdate':return startCheck();
+ case 'downloadUpdate':
+    if(updateStage!=='available')return;
+    updateStage='progress';
+    modalBox('update','下载更新','<p class="hint" id="updateProgress" role="status">正在连接 GitHub…</p>'+btn('close','取消下载','','minor'),false);
+    return dev.update('download',updateId);
+ case 'installUpdate':if(updateStage==='ready')dev.update('install',updateId);return;
  case 'diagnose':return modalBox('diagnose','本机自检',note('用单独的测试数据验证本机密钥、加密文件、备份和 Excel 读写，不改变你的账目。已获通知权限时会发送一条测试通知。')+submit('开始自检'));
  case 'tab':return go(v,true);
  case 'page':return go(v);
@@ -493,6 +591,7 @@ function action(a,v){
  case 'remove':edit=v;return modalBox('remove','移到回收站',note('将「'+find(v).name+'」从总额和提醒中移除，之后可恢复。')+submit('确认删除'));
  case 'recover':commit(s=>s.items.find(r=>r.id===v).status='live','恢复 '+find(v).name);return saved('已恢复');
  case 'settle':return settlement(v);
+ case 'createTarget':case 'existingTarget':return settlement(settleKey,{...formData(),create:a==='createTarget'});
  case 'day':chosen=chosen===v?'':v;calMode='month';break;
  case 'month':month=L.day(new Date(+month.slice(0,4),Number(month.slice(5))-1+Number(v),1)).slice(0,7);chosen='';calMode='month';break;
  case 'calMode':calMode=v;chosen='';break;
@@ -531,7 +630,7 @@ function saveForm(f,tag){
  }
  case 'remove':commit(s=>s.items.find(r=>r.id===edit).status='trash','删除 '+find(edit).name);return saved('已移入回收站');
  case 'deleteIncome':commit(s=>s.income=s.income.filter(i=>i.id!==edit),'移除收益记录');return saved();
- case 'settle':commit(s=>L.settle(s,settleKey,f),'结清 '+find(settleKey).name);saved('已处理，旧记录已归档');promptNotifications();return;
+ case 'settle':commit(s=>L.settle(s,settleKey,settlementFields(f)),'结清 '+find(settleKey).name);saved('已处理，旧记录已归档');promptNotifications();return;
  case 'income':L.check(f.name.trim(),'请填写收益名称');commit(s=>L.register(s,f.name.trim(),f.type,L.money(f.value,f.cur,true),f.cur,f.date),'登记收益 '+f.name);reportYear=f.date.slice(0,4);break;
  case 'rate':commit(s=>L.setRate(s,f.cur,f.rate,f.date),'更新 '+f.cur+' 汇率');break;
  case 'cate':{
@@ -575,6 +674,7 @@ document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='search'){filters.q=el.value;$('items').innerHTML=itemsView()}
  if(dlg==='edit')calc();
+ if(dlg==='settle')previewSettlement();
 });
 document.addEventListener('change',e=>safeRun(()=>{
  let el=e.target;
@@ -584,7 +684,11 @@ document.addEventListener('change',e=>safeRun(()=>{
    if(c.kind!==prior.kind)f={cat:f.cat,name:f.name===prior.name?'':f.name,notes:f.notes,cur:f.cur,value:f.value,asof:today()};
    editForm(null,f);return;
  }
- if(dlg==='settle'&&el.name==='mode'){settlement(settleKey,formData());return}
+ if(dlg==='settle'){
+   if(el.name==='mode'||el.name==='newKind'){settlement(settleKey,formData());return}
+   if(el.name==='target')$('entry').elements.credit.checked=true;
+   previewSettlement();return;
+ }
  if(el.name&&el.name.startsWith('pref-')){commit(s=>s.prefs[el.name.slice(5)]=el.checked);render();return}
  if(el.id==='year'){reportYear=el.value;render()}
  if(el.id==='slider'){point=el.value;render()}

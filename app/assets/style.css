@@ -104,6 +104,23 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:#9c763d
 .sheet header .icon{margin-right:-8px}
 .submit{position:sticky;bottom:-1px;background:var(--panel);padding:6px 0 3px;margin-top:7px;z-index:1}
 .submit button{margin-top:0}
+.memo{padding:8px 0 4px;border:0}.memo summary{font-size:.86rem;color:var(--dim)}.memo label{margin:8px 0 0}
+.settlement-submit{bottom:calc(-22px - env(safe-area-inset-bottom));padding:7px 0 calc(10px + env(safe-area-inset-bottom));margin-bottom:calc(-22px - env(safe-area-inset-bottom));text-align:center}
+.settlement-submit small{display:block;font-size:.76rem;margin-top:5px}
+.basis,#outcome:not(:empty){padding:10px 14px;background:var(--tint);border-radius:13px;margin:5px 0 14px}
+.basis{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:space-between;font-size:.84rem;color:var(--gold);overflow-wrap:anywhere}
+.basis b{color:var(--text)}
+.payee{margin-top:5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-top:5px}
+.payee .spread{min-height:38px;flex-wrap:wrap;gap:2px 6px;margin-bottom:3px}
+.payee .spread label,.payee .spread b{font-size:.88rem;color:var(--dim);margin:0;font-weight:400}
+.payee .spread button{min-height:42px}
+.sheet .ck+.hint{margin:-8px 0 12px 30px}
+.sheet label+.hint{margin-top:-8px}
+#outcome:not(:empty){margin-bottom:3px}
+#outcome .kv{padding:4px 0;border:0;flex-wrap:wrap}
+#outcome .kv b{color:var(--gold);max-width:100%;margin-left:auto}
+#outcome small{overflow-wrap:anywhere}
+#outcome .hint{color:var(--alert);margin:5px 0}
 #toast{position:fixed;z-index:21;opacity:0;pointer-events:none;bottom:16vh;left:50%;transform:translateX(-50%);background:#20374f;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 7px 27px #0002;font-size:.92rem;width:max-content;max-width:87%;text-align:center;overflow-wrap:anywhere;transition:opacity .15s}
 #toast.show{opacity:1}
 @media(max-width:360px){.body{padding:0 10px}.hero{padding-left:16px;padding-right:16px}.split{gap:9px}section{padding:14px 12px}.stat strong,.hero .stat strong{font-size:.8rem}.sheet{padding-left:14px;padding-right:14px}.line{gap:7px}.switch button{padding:5px 8px}input[type=date]{font-size:.86rem;padding:7px}.pagehead{padding:14px 12px}.pagehead h1{font-size:1.1rem}.end{max-width:44%}}

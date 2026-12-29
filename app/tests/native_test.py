@@ -14,7 +14,8 @@ with tempfile.TemporaryDirectory() as tmp:
     sheet.append(['编号','名称','金额','币种'])
     sheet.append([1,'活期账户',None,'人民币'])
     book.save(work/'external.xlsx')
-    subprocess.run([command('javac'),'-encoding','UTF-8','-d',work,'src/Sealed.java','src/ReminderPlan.java','src/Workbook.java','tests/NativeTest.java'],cwd=root,check=True)
+    subprocess.run([command('javac'),'-encoding','UTF-8','-d',work,'src/Sealed.java','src/ReminderPlan.java','src/Workbook.java','src/Release.java','tests/ReleaseTest.java','tests/NativeTest.java'],cwd=root,check=True)
+    subprocess.run([command('java'),'-ea','-cp',work,'cn.jingzhi.ledger.ReleaseTest'],cwd=root,check=True)
     subprocess.run([command('java'),'-cp',work,'cn.jingzhi.ledger.NativeTest',work],cwd=root,check=True)
     book=load_workbook(work/'trial.xlsx')
     assert book.sheetnames==['资产负债','汇总']

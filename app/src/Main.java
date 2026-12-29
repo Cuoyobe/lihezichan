@@ -15,6 +15,7 @@ import org.json.*;
 
 public final class Main extends Activity {
  private WebView view;
+ private AppUpdates updates;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private volatile String route="";
  private final AtomicBoolean busy=new AtomicBoolean(false);
@@ -37,7 +38,11 @@ public final class Main extends Activity {
  }
  @Override public void onCreate(Bundle b){
     super.onCreate(b);
-    worker.execute(()->PictureProvider.cleanup(getApplicationContext()));
+    updates=new AppUpdates(this);
+    worker.execute(()->{
+        PictureProvider.cleanup(getApplicationContext());
+        UpdateProvider.cleanup(getApplicationContext());
+    });
     route=destination(getIntent());
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
     if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
@@ -87,6 +92,7 @@ public final class Main extends Activity {
     super.onConfigurationChanged(cfg);signal("theme","");
  }
  @Override public void onDestroy(){
+    updates.stop();
     pendingPhoto=null;
     worker.shutdown();
     if(view!=null){view.removeJavascriptInterface("Device");view.destroy();view=null;}
@@ -111,6 +117,12 @@ public final class Main extends Activity {
     signal("permission","");
  }
  public final class Bridge {
+    @JavascriptInterface public void update(String action,int id){
+        runOnUiThread(()->updates.command(action,id));
+    }
+    @JavascriptInterface public boolean canInstall(){
+        return getPackageManager().canRequestPackageInstalls();
+    }
     @JavascriptInterface public boolean reduceMotion(){
         return Settings.Global.getFloat(getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)==0;
     }
@@ -128,7 +140,7 @@ public final class Main extends Activity {
                     });
                 }else if(Build.VERSION.SDK_INT>=29){
                     PictureProvider.gallery(getApplicationContext(),bytes);
-                    photoDone("已保存到相册「资产总览」");
+                    photoDone("已保存到相册「立核资产」");
                 }else{
                     runOnUiThread(()->{
                         if(isFinishing()||isDestroyed())return;
@@ -168,7 +180,7 @@ public final class Main extends Activity {
           }catch(Exception e){result.add("Excel 读写失败");}
           try {
              if(Schedule.allowed(Main.this)){
-                Schedule.send(Main.this,43,"资产总览自检","这是一条本地测试通知，不涉及任何账目。","home");
+                Schedule.send(Main.this,43,"立核资产自检","这是一条本地测试通知，不涉及任何账目。","home");
                 result.add("已请求发送测试通知，请查看通知栏");
              }else result.add("系统通知未授权，应用内提醒可用");
           }catch(Exception e){result.add("未能发出测试通知");}
@@ -198,7 +210,7 @@ public final class Main extends Activity {
            i.addCategory(Intent.CATEGORY_OPENABLE);
            i.setType(input?"*/*":locked?"application/octet-stream":XLSX);
            i.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
-           String title=locked?"资产总览_加密备份":kind.equals("template")?"资产总览_导入模板":kind.equals("year")?"资产总览_年度报告":"资产总览_明细";
+           String title=locked?"立核资产_加密备份":kind.equals("template")?"立核资产_导入模板":kind.equals("year")?"立核资产_年度报告":"立核资产_明细";
            if(!input)i.putExtra(Intent.EXTRA_TITLE,title+"_"+java.time.LocalDate.now()+(locked?".jzb":".xlsx"));
            startActivityForResult(i,PICK);
          }catch(Exception err){end("error","未找到系统文件选择器");}

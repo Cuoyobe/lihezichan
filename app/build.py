@@ -1,8 +1,9 @@
 """Build with Python 3.10+, OpenJDK 17 and Android SDK 35. No Gradle or internet required."""
-import os,sys,subprocess,secrets,zipfile,hashlib,shutil
+import os,sys,subprocess,secrets,zipfile,hashlib,json
+from xml.etree.ElementTree import parse
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
-tool=Path('../work/toolchain').resolve()
+tool=Path(os.environ.get('JZ_TOOLCHAIN','../work/toolchain')).resolve()
 local=tool/'java/jdk-17.0.21.1+2'
 home=Path(os.environ.get('JZ_JDK',local if local.exists() else os.environ.get('JAVA_HOME','')))
 sdk=Path(os.environ.get('ANDROID_HOME',os.environ.get('ANDROID_SDK_ROOT','')))
@@ -24,6 +25,14 @@ html=Path('assets/shell.html').read_text('utf8')
 for tag,name in [('CSS','style.css'),('ENGINE','ledger.js'),('PICTURE','picture.js'),('VIEWS','ui.js'),('TEST','')]:
     data=(Path('assets')/name).read_text('utf8') if tag!='TEST' else ''
     html=html.replace('@@'+tag+'@@',data)
+root=parse('AndroidManifest.xml').getroot()
+def attr(name):return root.attrib['{http://schemas.android.com/apk/res/android}'+name]
+version=attr('versionName')
+code=int(attr('versionCode'))
+major,minor,patch=map(int,version.split('.'))
+if not (0<=minor<100 and 0<=patch<100 and code==major*10000+minor*100+patch):
+    sys.exit('Version mismatch in AndroidManifest.xml')
+html=html.replace('@@VERSION@@',version)
 (tmp/'index.html').write_text(html,'utf8')
 manifest=Path('AndroidManifest.xml').read_text('utf8')
 (b/'AndroidManifest.xml').write_text(manifest,'utf8')
@@ -65,10 +74,17 @@ if not os.environ.get('JZ_STOREPASS'):
         os.environ['JZ_STOREPASS']=protect(dpapi.read_bytes(),True).decode()
 if not store.exists():
     run(home/'bin'/('keytool'+ext),'-genkeypair','-noprompt','-storetype','PKCS12','-keystore',store,'-storepass:env','JZ_STOREPASS','-alias','ledger','-keyalg','RSA','-keysize','3072','-validity','12000','-dname','CN=Private Ledger, O=Personal Software')
-apk=out/'资产总览_V2.0.2.apk'
+apk=out/f'lihezichan-{version}.apk'
 sign=[java,'-jar',bt/'lib/apksigner.jar']
 run(*sign,'sign','--ks',store,'--ks-pass','env:JZ_STOREPASS','--ks-key-alias','ledger','--v4-signing-enabled','false','--out',apk,b/'aligned.apk')
 run(*sign,'verify','--verbose','--print-certs',apk)
 run(bt/('zipalign'+ext),'-c','4',apk)
-print('SHA-256',hashlib.sha256(apk.read_bytes()).hexdigest())
+sha=hashlib.sha256(apk.read_bytes()).hexdigest()
+notes=Path('release-notes.txt').read_text('utf8').strip()
+if not 0<len(notes)<=2000:sys.exit('Check release-notes.txt length')
+info=dict(packageName=root.attrib['package'],versionName=version,versionCode=code,
+          size=apk.stat().st_size,sha256=sha,notes=notes)
+(out/'update.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n','utf8')
+(out/'SHA256SUMS.txt').write_text(sha+'  '+apk.name+'\n','utf8')
+print('SHA-256',sha)
 print(apk,apk.stat().st_size)

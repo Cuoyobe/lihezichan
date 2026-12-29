@@ -36,7 +36,7 @@ public final class PictureProvider extends ContentProvider {
         return raw;
     }
     static String name(){
-        return "资产总览_"+LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))+".png";
+        return "立核资产_"+LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))+".png";
     }
     static void write(ContentResolver resolver,Uri uri,byte[] data)throws IOException {
         try(OutputStream out=resolver.openOutputStream(uri,"w")){
@@ -49,7 +49,7 @@ public final class PictureProvider extends ContentProvider {
         ContentValues v=new ContentValues();
         v.put(MediaStore.Images.Media.DISPLAY_NAME,name());
         v.put(MediaStore.Images.Media.MIME_TYPE,PNG);
-        v.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/资产总览");
+        v.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/立核资产");
         v.put(MediaStore.Images.Media.IS_PENDING,1);
         Uri uri=resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),v);
         if(uri==null)throw new IOException();
@@ -99,8 +99,8 @@ public final class PictureProvider extends ContentProvider {
         },LIFE_MS);
         Intent action=new Intent(Intent.ACTION_SEND).setType(PNG)
             .putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        action.setClipData(ClipData.newRawUri("资产总览",u));
-        return Intent.createChooser(action,"分享资产总览");
+        action.setClipData(ClipData.newRawUri("立核资产",u));
+        return Intent.createChooser(action,"分享立核资产");
     }
     private File file(Uri uri){
         if(uri==null||!AUTH.equals(uri.getAuthority())||uri.getPathSegments().size()!=1)return null;
@@ -124,7 +124,7 @@ public final class PictureProvider extends ContentProvider {
         File f=file(uri);if(f==null)return result;
         MatrixCursor.RowBuilder r=result.newRow();
         for(String col:columns){
-            if(OpenableColumns.DISPLAY_NAME.equals(col))r.add("资产总览.png");
+            if(OpenableColumns.DISPLAY_NAME.equals(col))r.add("立核资产.png");
             else if(OpenableColumns.SIZE.equals(col))r.add(f.length());
             else if(MediaStore.MediaColumns.MIME_TYPE.equals(col))r.add(PNG);
             else r.add(null);

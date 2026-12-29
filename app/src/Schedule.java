@@ -80,6 +80,9 @@ public final class Schedule extends BroadcastReceiver {
  }
  @Override public void onReceive(final Context c,Intent i){
     final PendingResult r=goAsync();
-    new Thread(()->{try{refresh(c.getApplicationContext());}finally{r.finish();}}).start();
+    new Thread(()->{try{
+       if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction()))UpdateProvider.cleanup(c);
+       refresh(c.getApplicationContext());
+    }finally{r.finish();}}).start();
  }
 }
