@@ -41,5 +41,5 @@ node tests/flows.cjs
 
 - `assets/ledger.js` 以整数分记账，`assets/ui.js` 负责表单和确认写入，`assets/picture.js` 绘制分享图。WebView 只渲染 APK 内置资源，禁止网络加载。
 - `src/Vault.java` 与 `Sealed.java` 保持原账本格式 2、Keystore 别名和私有文件名不变。账本采用 AtomicFile 写入，上限 16 MB。备份采用独立随机盐、PBKDF2-HMAC-SHA256 与 AES-GCM。遇到无法读取的旧账本会进入恢复页。以后改变数据结构时，需同时测试正常打开、备份恢复和回退副本的幂等迁移。
-- `src/Release.java` 限制下载地址、重定向、大小和摘要。`AppUpdates.java` 从已安装包读取版本，检查归档包、系统兼容性和签名。APK 下载地址固定为本仓库的版本标签路径，远程数据不能指定任意链接。取消后过期回调作废。
+- `src/Release.java` 限制下载地址、重定向、大小和摘要。`AppUpdates.java` 从已安装包读取版本，检查归档包、系统兼容性和签名。首选本仓库版本标签路径。临时连接故障时，改用同一仓库的 GitHub Releases API 查找正式版的文件编号，只重试一次。忽略远端提供的链接。取消后过期回调作废。
 - `UpdateProvider.java` 只授权读取随机命名的更新包。安装缓存、图片分享缓存和本地账本使用不同目录。更新成功触发 `MY_PACKAGE_REPLACED`，清理安装缓存并刷新提醒。临时包超过 24 小时不可读，下次启动清理。

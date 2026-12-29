@@ -19,6 +19,8 @@ final class AppUpdates {
     private File verified;
     private int request;
     private boolean handedOff;
+    // Only accessed by the single network worker.
+    private String catalogTag;
 
     AppUpdates(Main host) {
         this.host=host;
@@ -71,7 +73,7 @@ final class AppUpdates {
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
     }
     private void start(Release selected) {
-        Release.Fetch task=new Release.Fetch();
+        Release.Fetch task=new Release.Fetch(this::locateAsset);
         pending=task;
         network.execute(()->{
             try {
@@ -89,10 +91,31 @@ final class AppUpdates {
             }
         });
     }
+    private long locateAsset(Release.Fetch task,Release selected) throws Exception {
+        host.runOnUiThread(()->{ if (pending==task) send("retry","正在尝试 GitHub 备用入口…"); });
+        JSONObject info=new JSONObject(task.catalog(selected));
+        if (info.getBoolean("draft") || info.getBoolean("prerelease")) throw new Release.Invalid();
+        String tag=info.getString("tag_name");
+        if (selected==null) catalogTag=tag;
+        else if (!tag.equals("v"+selected.name)) throw new Release.Invalid();
+        String expected=selected==null?"update.json":selected.apkName();
+        JSONArray files=info.getJSONArray("assets");
+        for (int i=0;i<files.length();i++) {
+            JSONObject file=files.getJSONObject(i);
+            if (!expected.equals(file.getString("name"))) continue;
+            long size=file.getLong("size");
+            if (!"uploaded".equals(file.getString("state")) || size<=0 ||
+                    (selected==null ? size>16384 : size!=selected.size)) throw new Release.Invalid();
+            return file.getLong("id");
+        }
+        throw new Release.Invalid();
+    }
     private void check(Release.Fetch task) throws Exception {
+        catalogTag=null;
         JSONObject j=new JSONObject(task.latest());
         Release remote=new Release(j.getString("packageName"),j.getInt("versionCode"),j.getString("versionName"),
                 j.getInt("size"),j.getString("sha256"),j.getString("notes"));
+        if (catalogTag!=null && !catalogTag.equals("v"+remote.name)) throw new Release.Invalid();
         long local=code(pm.getPackageInfo(host.getPackageName(),0));
         host.runOnUiThread(()->{
             if (pending!=task) return;

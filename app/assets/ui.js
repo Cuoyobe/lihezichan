@@ -400,7 +400,7 @@ let updateId=0,updateStage='';
 function startCheck(){
  updateId++;
  updateStage='checking';
- modalBox('update','检查更新',kv('当前版本','v'+APP_VERSION)+note('正在从 GitHub 获取最新正式版…')+btn('close','取消','','minor'),false);
+ modalBox('update','检查更新',kv('当前版本','v'+APP_VERSION)+'<p class="hint" id="updateProgress" role="status">正在从 GitHub 获取最新正式版…</p>'+btn('close','取消','','minor'),false);
  dev.update('check',updateId);
 }
 function showInstall(){
@@ -411,6 +411,7 @@ function showInstall(){
 }
 function updateStatus(m){
  if(dlg!=='update'||m.id!==updateId)return;
+ if(m.state==='retry'){$('updateProgress').textContent=m.detail;return}
  updateStage=m.state;
  const versions=kv('当前版本','v'+APP_VERSION);
  switch(m.state){

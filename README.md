@@ -2,7 +2,7 @@
 
 一款把账本保存在手机上的 Android 个人资产管理工具。可以汇总不同银行和币种的资产，跟踪负债、到期日、实际收益和净资产。日常记账可离线使用，无需注册。
 
-[下载 v2.1.0 APK](https://github.com/Cuoyobe/lihezichan/releases/download/v2.1.0/lihezichan-2.1.0.apk) · [最新正式版](https://github.com/Cuoyobe/lihezichan/releases/latest) · [更新记录](CHANGELOG.md) · [构建与版本管理](app/README.md)
+[下载 v2.1.1 APK](https://github.com/Cuoyobe/lihezichan/releases/download/v2.1.1/lihezichan-2.1.1.apk) · [最新正式版](https://github.com/Cuoyobe/lihezichan/releases/latest) · [更新记录](CHANGELOG.md) · [构建与版本管理](app/README.md)
 
 支持 Android 8.0 及以上。请保持系统 WebView 可用。应用只做本地记录，不能操作银行账户或发起真实转账。
 
@@ -50,7 +50,7 @@
 
 从 2.1.0 起，在「我的 → 检查更新」查看正式版。发现新版本后，可先备份或点「下载更新」。校验通过后，点「安装更新」。如系统要求，先允许立核资产安装应用，返回后再点安装，并在系统界面确认。完成后可在系统设置中撤回该权限。
 
-日常记账、启动和提醒均不检查更新。只有手动检查和下载时，原生更新模块才通过 HTTPS 访问 GitHub Releases 及其文件分发服务。网络服务可看到 IP 等连接信息。请求不携带账目、设备标识或备份密码。若 GitHub 无法连接，账本仍可离线使用。
+日常记账、启动和提醒均不检查更新。只有手动检查和下载时，原生更新模块才通过 HTTPS 访问 GitHub Releases 及其文件分发服务。2.1.1 起，遇到连接超时等临时网络问题会再通过 GitHub 官方 API 尝试一次。网络服务可看到 IP 等连接信息。请求不携带账目、设备标识或备份密码。若 GitHub 无法连接，账本仍可离线使用。
 
 | 数据 | 保存与处理 |
 | --- | --- |
