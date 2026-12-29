@@ -1,57 +1,45 @@
-# 资产总览 2.0.2
+# 立核资产 · 开发与发行
 
-这是一个个人离线账本。Android 端用 Java 实现加密存储、通知、桌面小组件和系统文件选择。界面由系统 WebView 载入 APK 内置的 HTML、CSS 与 JavaScript。全部功能免服务器，手机端没有网络权限。最低 API 26，目标 API 35，建议使用已更新的系统 WebView。
-
-## 从 2.0.1 升级
-
-1. 先从「我的」导出一份加密备份，妥善保管备份密码。保留旧版，直接安装同签名的 2.0.2 安装包。若系统提示签名不同，请停止安装并核对文件来源。
-2. 首次打开后核对总资产和类别。「定期存款」保持原名，「定期及其他理财」更名为「其他理财」。旧版自定义名称、记录、金额保持不变。若已有同名自定义分类，系统分类会带后缀以便区分。旧版 Excel 中的分类名仍可导入。
-3. 在首页「总资产」右侧点「生成图片」。预览按资产类别汇总，和首页使用相同的折算金额。图中包含日期、资产总额、环形图、分类名、占比和金额。隐藏的一级分类会合并为「已隐藏分类」。不列出单笔明细、持有机构、债务或备注。缺汇率的资产不计入图中总额，图底会显示提示。
-4. 「隐藏金额」初始跟随首页，可仅对本张图片切换。勾选后仍可看到分类名称、颜色和占比。若自定义分类名含隐私信息，请先核对。保存到系统相册的 PNG 可以被有相册访问权限的应用读取，也可能被用户启用的相册同步功能备份。
-5. Android 10 及以上可选择「保存到相册」，目录为 Pictures/资产总览。Android 8、9 在系统文件选择器中选择本机 Pictures 目录。点「分享」时直接打开系统分享面板，原图不会自动写入相册。应用只为本次分享生成临时只读图片，读取期限最多 30 分钟。接收方保存的副本由接收方管理。
-6. 选中图中扇区或图例会放大该分区，再点一次取消。主界面切换和创建成功有短动画。系统关闭动画时，应用会跳过这些动画。
-
-## 文件布局
-
-- AndroidManifest.xml 与 res 存放入口、权限、通知与小组件资源。
-- src/Main.java 管理页面、权限及文件选择。Vault.java 负责 Android Keystore 与原子文件。Sealed.java 负责本地密文和独立密码备份。Workbook.java 读写无公式 xlsx。
-- Schedule.java、ReminderPlan.java、Summary.java 处理提醒和桌面信息。PictureProvider.java 处理相册保存和单图只读分享。
-- assets/ledger.js 是以整数分为单位的账本逻辑，assets/ui.js 提供中文界面。assets/picture.js 生成预览和导出共用的画布。assets/shell.html 是构建模板。
-- tests 包含纯逻辑、模拟 DOM 和 JVM 测试。工具不向设备安装任何东西。
-- 本包上一级的「离线演示.html」使用虚构数据，可用桌面浏览器查看。演示只使用内存，刷新即重置，不能替代安卓应用。请勿输入真实资产。桌面演示可下载模拟 PNG。系统分享、相册保存、通知、加密及账本文件操作仅在 APK 内可用。
+用户操作、升级步骤和截图见[项目首页](../README.md)，版本差异见[更新记录](../CHANGELOG.md)。
 
 ## 构建
 
-在有 Python 3.10 以上、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0 的环境中执行。设置 JAVA_HOME 及 ANDROID_HOME，或者保留原工作区的 work/toolchain 目录。源码可放在项目根目录下的 app 文件夹。
+使用 Python 3.10+、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `JAVA_HOME` 及 `ANDROID_HOME` 后，在本目录运行以下命令。无需 Gradle，构建过程不下载依赖。
 
-1. 在 app 文件夹运行 python build.py。
-2. build.py 使用 aapt2 编译资源，用 javac 和 D8 生成 DEX。随后 zipalign 对齐并使用 apksigner 签名及验证。结果写入相邻的 outputs 文件夹，中间文件位于 work/build。
-3. 在 Windows 上首次构建会生成独立签名文件，口令经当前 Windows 用户的 DPAPI 保护。其他平台需设置私密环境变量 JZ_STOREPASS。JZ_KEYS 可指定密钥目录。
-4. 更新本次安装包时必须沿用原签名和包名 cn.jingzhi.ledger，并提高 versionCode。原项目使用独立 signing 文件夹中的 ledger-release.p12 与 local.dpapi。请保护好原 Windows 账户和密钥。源码包没有私钥，单独重建会产生新签名，不能直接覆盖本次安装包。迁移开发电脑时请通过受保护渠道独立迁移密钥与可用口令。不要把密钥或口令放入源码仓库。
-5. 不建议卸载后换签名。若确需重装，先用应用导出加密备份，并在另一台设备核实能成功恢复。
+```text
+python build.py
+```
+
+脚本合并内置页面，调用 aapt2、javac、D8、zipalign 和 apksigner 构建并核验。中间文件写入仓库根目录下的 `work/build`，成品写入 `outputs`。支持通过 `JZ_JDK` 和 `JZ_TOOLCHAIN` 使用本地工具链，目录布局见 [build.py](build.py)。
+
+- 默认密钥目录为仓库下的 `signing`。可通过 `JZ_KEYS` 指定仓库外的受保护目录。Windows 首次构建可以创建独立签名，口令由当前用户的 DPAPI 保护。其他平台需私下提供 `JZ_STOREPASS` 环境变量。
+- 正式发行必须使用原有的 `ledger-release.p12` 和可用口令，先核对首页列出的签名证书摘要。自行编译使用新密钥时，无法覆盖官方版本。请用单独的测试设备，不要通过卸载来解决签名冲突。
+- 禁止将签名、口令、真实账目、测试用仪器包和备份提交到仓库。请用 Git 标签归档源码，不要直接压缩本地开发目录。
 
 ## 测试
 
-在构建完成后运行以下命令。Node 22 以上用于测试，JDK 17 和 Python openpyxl 用于验证 xlsx 互通。
+构建后在本目录运行。需 Node.js 22+ 和 Python 的 openpyxl。前两行分别检查账本与界面、原生加密与备份、提醒、工作簿及更新校验。最后三行需要额外安装 @napi-rs/canvas、Playwright 和 Chromium。设置 `EDGE_BIN` 可指定兼容的浏览器，设置 `CAPTURE_DOCS=1` 可用虚构数据刷新说明截图。
 
 ```text
-node --test tests/ledger.test.js tests/picture.test.js tests/ui.test.js
+node --test tests/ledger.test.js tests/picture.test.js tests/ui.test.js tests/settlement.test.js
 python tests/native_test.py
-```
-
-如需复查图片，可在安装了 @napi-rs/canvas 的 Node 环境下运行下面的命令。第一条在 work 目录中输出虚构数据的 PNG。第二条使用同一份 PictureProvider.java 和模拟的 Android 服务，在 JVM 内验证只读图片分享、过期、相册写入与失败清理。也可直接为第二条命令提供任意一张不含隐私信息的测试 PNG 路径。
-
-```text
 node tests/rendercheck.cjs
 python tests/photo_native_test.py
+node tests/flows.cjs
 ```
 
-模拟 DOM 用于检查打包后的页面逻辑，不能验证真实屏幕布局、Android Keystore、权限、通知投递或小组件。相册保存、系统分享面板和动画实际观感需在目标手机核验。请以虚构数据测试预览、勾选隐藏金额后保存、取消分享、选择接收应用、快速切换分类和连续创建。安卓内部「我的」页的本机自检使用独立测试文件。
+发行前用独立的 Android 测试实例安装上一版，建立虚构账本、变更历史和收益，修改主题后覆盖安装新版。核对资产和偏好，处理定期、重启再次核对。另测试取消下载、安装授权、同版本拒绝更新、加密备份恢复。不要在真实账本上测试清除存储。
 
-## 统计与文件边界
+## 版本和发布约定
 
-- 金额以分存储，汇率精度为六位小数。金额与汇率由用户核实，未填汇率的资产有显式提示。
-- 历史按账本变更日期保存，每日取最后一次汇总。补录历史汇率不会倒改历史快照，汇差按录入当天的持仓重估。预期利息按单利计算，最终依实际到账。
-- 所有账本写入通过 Android AtomicFile，密钥由 Android Keystore 生成。完整账本上限约 16 MB。换机备份为 .jzb，使用独立随机盐、PBKDF2-HMAC-SHA256 和 AES-GCM。忘记密码不能从备份找回。
-- xlsx 是明文数据交换格式。读取模板第一张表，最多 5000 条明细，包含公式的文件会拒绝，重复或错误的数据行预览后跳过。
-- 通知依赖用户授权和设备省电策略。不要把此提醒用作关键还款或赎回的唯一路径。
+1. 以 [AndroidManifest.xml](AndroidManifest.xml) 为唯一版本来源。版本名为 `主.次.修订`，版本码为主版本 × 10000 + 次版本 × 100 + 修订号，后两项各 0–99。每次正式发布必须递增。构建时会检查一致性并将版本名注入界面。
+2. 更新 [release-notes.txt](release-notes.txt)、[更新记录](../CHANGELOG.md) 与首页下载链接，运行构建和测试。检查本次内容和签名。提交后建立对应的带注释标签，例如 `v2.1.0`。
+3. 用该标签创建 GitHub Release 草稿。附上同一次构建输出的 `lihezichan-2.1.0.apk`、`update.json` 和 `SHA256SUMS.txt`，以及从该标签导出的源码 ZIP。按实际版本替换示例文件名。核验所有文件后再发布为最新稳定版。预发布版不得设为最新稳定版。
+4. 匿名读取[最新版本清单](https://github.com/Cuoyobe/lihezichan/releases/latest/download/update.json)，核实版本、大小与 SHA-256，下载正式 APK 复核。已发布的标签和文件不重写，修正应发布递增版本。
+
+## 代码与数据边界
+
+- `assets/ledger.js` 以整数分记账，`assets/ui.js` 负责表单和确认写入，`assets/picture.js` 绘制分享图。WebView 只渲染 APK 内置资源，禁止网络加载。
+- `src/Vault.java` 与 `Sealed.java` 保持原账本格式 2、Keystore 别名和私有文件名不变。账本采用 AtomicFile 写入，上限 16 MB。备份采用独立随机盐、PBKDF2-HMAC-SHA256 与 AES-GCM。遇到无法读取的旧账本会进入恢复页。以后改变数据结构时，需同时测试正常打开、备份恢复和回退副本的幂等迁移。
+- `src/Release.java` 限制下载地址、重定向、大小和摘要。`AppUpdates.java` 从已安装包读取版本，检查归档包、系统兼容性和签名。APK 下载地址固定为本仓库的版本标签路径，远程数据不能指定任意链接。取消后过期回调作废。
+- `UpdateProvider.java` 只授权读取随机命名的更新包。安装缓存、图片分享缓存和本地账本使用不同目录。更新成功触发 `MY_PACKAGE_REPLACED`，清理安装缓存并刷新提醒。临时包超过 24 小时不可读，下次启动清理。
